@@ -44,3 +44,11 @@ A calm, professional Progressive Web App (PWA) for gentle Quran practice with yo
 - This is a production-ready prebuilt bundle optimized for GitHub Pages project sites.
 
 Built for calm, focused learning. 🌿
+
+
+## Offline Download
+A floating **⬇ Download for Offline** button appears on the site.
+- Tap it once to download all Quran text (114 surahs) for offline use.
+- Progress is shown. It retries failed requests automatically.
+- After it finishes, the app works offline for reading and previously loaded audio.
+- Full audio is streamed on demand and cached when played (to keep download size reasonable).

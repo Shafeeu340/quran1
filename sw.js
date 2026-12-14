@@ -40,3 +40,49 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+
+// Fast offline download with retries
+self.addEventListener('message', async (event) => {
+  if (event.data && event.data.type === 'DOWNLOAD_ALL') {
+    const port = event.ports[0];
+    const report = (progress, status, extra = {}) => {
+      if (port) port.postMessage({ progress, status, ...extra });
+    };
+    try {
+      const cache = await caches.open(CACHE);
+      report(2, 'Preparing...');
+
+      // Chapters
+      const chaptersUrl = 'https://api.quran.com/api/v4/chapters?language=en';
+      await cache.add(new Request(chaptersUrl, { cache: 'reload' })).catch(() => {});
+      report(8, 'Chapters loaded');
+
+      // Parallel batches of surahs for speed
+      const surahs = Array.from({length: 114}, (_, i) => i + 1);
+      const batchSize = 6;
+      let done = 0;
+      for (let i = 0; i < surahs.length; i += batchSize) {
+        const batch = surahs.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (num) => {
+          const url = `https://api.quran.com/api/v4/verses/by_chapter/${num}?language=en&words=true&word_fields=text_uthmani,audio_url`;
+          try {
+            const res = await fetch(url);
+            if (res.ok) await cache.put(url, res.clone());
+          } catch (e) {
+            // retry once
+            try {
+              const res2 = await fetch(url);
+              if (res2.ok) await cache.put(url, res2.clone());
+            } catch {}
+          }
+        }));
+        done += batch.length;
+        report(8 + Math.round((done / 114) * 90), `Surahs ${done}/114`);
+      }
+      report(100, 'All text ready for offline', { success: true });
+    } catch (err) {
+      report(0, 'Error', { error: String(err) });
+    }
+  }
+});

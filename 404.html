@@ -38,5 +38,61 @@ Error generating stack: `+a.message+`
   </head>
   <body>
     <div id="root"></div>
-  </body>
+  
+<script>
+(function() {
+  // Floating offline download button
+  const btn = document.createElement('button');
+  btn.id = 'offline-download-btn';
+  btn.innerHTML = '⬇ Download for Offline';
+  btn.style.cssText = `
+    position: fixed; bottom: 20px; right: 20px; z-index: 99999;
+    background: #1d3028; color: #f5f0e6; border: none; border-radius: 50px;
+    padding: 14px 22px; font-size: 16px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25); font-family: system-ui, sans-serif;
+  `;
+  document.body.appendChild(btn);
+
+  const progress = document.createElement('div');
+  progress.id = 'download-progress';
+  progress.style.cssText = `
+    position: fixed; bottom: 70px; right: 20px; z-index: 99999;
+    background: #fff; color: #1d3028; padding: 10px 16px; border-radius: 12px;
+    font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none;
+    font-family: system-ui, sans-serif; max-width: 220px;
+  `;
+  document.body.appendChild(progress);
+
+  btn.onclick = async () => {
+    if (!navigator.serviceWorker) {
+      alert('Service Worker not supported');
+      return;
+    }
+    btn.disabled = true;
+    btn.innerHTML = 'Downloading...';
+    progress.style.display = 'block';
+    progress.textContent = 'Starting...';
+
+    const reg = await navigator.serviceWorker.ready;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (e) => {
+      const data = e.data;
+      if (data.error) {
+        progress.textContent = 'Error: ' + data.error;
+        btn.innerHTML = 'Retry Download';
+        btn.disabled = false;
+        return;
+      }
+      progress.textContent = data.status + ' (' + data.progress + '%)';
+      if (data.success || data.progress >= 100) {
+        progress.textContent = 'Ready for offline!';
+        btn.innerHTML = '✓ Offline Ready';
+        setTimeout(() => { progress.style.display = 'none'; }, 3000);
+      }
+    };
+    reg.active.postMessage({ type: 'DOWNLOAD_ALL' }, [channel.port2]);
+  };
+})();
+</script>
+</body>
 </html>
