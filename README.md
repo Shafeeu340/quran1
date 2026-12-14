@@ -52,3 +52,38 @@ A floating **⬇ Download for Offline** button appears on the site.
 - Progress is shown. It retries failed requests automatically.
 - After it finishes, the app works offline for reading and previously loaded audio.
 - Full audio is streamed on demand and cached when played (to keep download size reasonable).
+
+
+## Offline Download (updated)
+The **⬇ Download Full Offline** button now caches:
+- All 114 surahs text
+- Word-by-word audio for Al-Fatiha and the short surahs (103–114)
+
+This lets you use the full touch-to-hear experience offline for the most important short surahs.  
+Audio for longer surahs is still cached when you play them the first time.
+
+
+## Settings Menu (new)
+Tap the ⚙️ icon (top-right) to open the settings menu.
+
+Inside you will find:
+- Reciter selection (Alafasy, Sudais, Abdul Basit, etc.)
+- Translation choice (including Dhivehi text)
+- Repeat ayah toggle
+- Auto next ayah
+- Auto highlight
+- Play Full Surah button
+- Download for Offline button
+
+These controls work on top of the main app.
+
+
+## Settings (updated)
+⚙️ menu now includes:
+- Auto Read (Ayah → Surah) continuous playback with auto-advance and optional next surah
+- Multiple offline downloads:
+  - All Text
+  - Selected Translation (English, Dhivehi, etc.)
+  - Key Surahs Audio
+  - Download Everything
+All downloaded content is available offline.

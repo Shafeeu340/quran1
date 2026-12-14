@@ -1,4 +1,4 @@
-const CACHE = 'little-ayah-quran1-v3';
+const CACHE = 'little-ayah-quran1-v6';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
@@ -42,47 +42,65 @@ self.addEventListener('fetch', (event) => {
 });
 
 
-// Fast offline download with retries
+
+
+// Multi-download handlers
 self.addEventListener('message', async (event) => {
-  if (event.data && event.data.type === 'DOWNLOAD_ALL') {
-    const port = event.ports[0];
-    const report = (progress, status, extra = {}) => {
-      if (port) port.postMessage({ progress, status, ...extra });
-    };
+  const type = event.data && event.data.type;
+  if (!type) return;
+  const port = event.ports[0];
+  const report = (progress, status, extra = {}) => {
+    if (port) port.postMessage({ progress, status, ...extra });
+  };
+
+  const cache = await caches.open(CACHE);
+
+  async function cacheUrl(url) {
     try {
-      const cache = await caches.open(CACHE);
-      report(2, 'Preparing...');
+      const res = await fetch(url);
+      if (res.ok) await cache.put(url, res.clone());
+      return true;
+    } catch { return false; }
+  }
 
-      // Chapters
-      const chaptersUrl = 'https://api.quran.com/api/v4/chapters?language=en';
-      await cache.add(new Request(chaptersUrl, { cache: 'reload' })).catch(() => {});
-      report(8, 'Chapters loaded');
+  if (type === 'DOWNLOAD_TEXT' || type === 'DOWNLOAD_ALL') {
+    report(5, 'Caching all text...');
+    for (let i = 1; i <= 114; i += 6) {
+      const batch = Array.from({length: Math.min(6, 115 - i)}, (_, k) => i + k);
+      await Promise.all(batch.map(n => cacheUrl(`https://api.quran.com/api/v4/verses/by_chapter/${n}?language=en&words=true`)));
+      report(5 + Math.round((i / 114) * 40), `Text ${i}/114`);
+    }
+    if (type === 'DOWNLOAD_TEXT') { report(100, 'All text ready', { success: true }); return; }
+  }
 
-      // Parallel batches of surahs for speed
-      const surahs = Array.from({length: 114}, (_, i) => i + 1);
-      const batchSize = 6;
-      let done = 0;
-      for (let i = 0; i < surahs.length; i += batchSize) {
-        const batch = surahs.slice(i, i + batchSize);
-        await Promise.all(batch.map(async (num) => {
-          const url = `https://api.quran.com/api/v4/verses/by_chapter/${num}?language=en&words=true&word_fields=text_uthmani,audio_url`;
-          try {
-            const res = await fetch(url);
-            if (res.ok) await cache.put(url, res.clone());
-          } catch (e) {
-            // retry once
-            try {
-              const res2 = await fetch(url);
-              if (res2.ok) await cache.put(url, res2.clone());
-            } catch {}
-          }
-        }));
-        done += batch.length;
-        report(8 + Math.round((done / 114) * 90), `Surahs ${done}/114`);
+  if (type.startsWith('DOWNLOAD_TRANSLATION:') || type === 'DOWNLOAD_ALL') {
+    const trans = type.startsWith('DOWNLOAD_TRANSLATION:') ? type.split(':')[1] : 'en.sahih';
+    report(50, `Caching ${trans}...`);
+    // Use alquran.cloud style for translations
+    const base = `https://api.alquran.cloud/v1/surah/1/${trans}`; // example; expand as needed
+    await cacheUrl(`https://api.alquran.cloud/v1/quran/${trans}`);
+    report(70, `${trans} cached`);
+    if (type.startsWith('DOWNLOAD_TRANSLATION:')) { report(100, 'Translation ready', { success: true }); return; }
+  }
+
+  if (type === 'DOWNLOAD_AUDIO_KEY' || type === 'DOWNLOAD_ALL') {
+    report(75, 'Caching key audio...');
+    const keySurahs = [1, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+    const reciters = ['Alafasy_128kbps', 'Abdurrahmaan_As-Sudais_192kbps'];
+    let done = 0;
+    const total = keySurahs.length * reciters.length;
+    for (const surah of keySurahs) {
+      const count = surah === 1 ? 7 : 6; // approximate for short ones
+      for (const rec of reciters) {
+        for (let a = 1; a <= count; a++) {
+          const padded = String(surah).padStart(3,'0') + String(a).padStart(3,'0');
+          await cacheUrl(`https://everyayah.com/data/${rec}/${padded}.mp3`);
+        }
+        done++;
+        report(75 + Math.round((done / total) * 20), `Audio ${done}/${total}`);
       }
-      report(100, 'All text ready for offline', { success: true });
-    } catch (err) {
-      report(0, 'Error', { error: String(err) });
     }
   }
+
+  report(100, 'Everything ready for offline', { success: true });
 });

@@ -39,60 +39,158 @@ Error generating stack: `+a.message+`
   <body>
     <div id="root"></div>
   
+
+
+
+
+
 <script>
 (function() {
-  // Floating offline download button
-  const btn = document.createElement('button');
-  btn.id = 'offline-download-btn';
-  btn.innerHTML = '⬇ Download for Offline';
-  btn.style.cssText = `
-    position: fixed; bottom: 20px; right: 20px; z-index: 99999;
-    background: #1d3028; color: #f5f0e6; border: none; border-radius: 50px;
-    padding: 14px 22px; font-size: 16px; font-weight: 600; cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.25); font-family: system-ui, sans-serif;
+  const gear = document.createElement('button');
+  gear.innerHTML = '⚙️';
+  gear.style.cssText = 'position:fixed;top:16px;right:16px;z-index:99999;background:#1d3028;color:#f5f0e6;border:none;border-radius:50%;width:48px;height:48px;font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);';
+  document.body.appendChild(gear);
+
+  const menu = document.createElement('div');
+  menu.id = 'ayah-settings-menu';
+  menu.style.cssText = 'position:fixed;top:0;right:-340px;width:320px;height:100%;background:#1d3028;color:#f5f0e6;z-index:99998;transition:right .3s;overflow-y:auto;padding:20px;box-shadow:-4px 0 20px rgba(0,0,0,.4);font-family:system-ui,sans-serif;';
+  menu.innerHTML = `
+    <h2 style="margin:0 0 16px;font-size:20px;">Settings</h2>
+    <div style="margin-bottom:14px;">
+      <label>Reciter</label><br>
+      <select id="reciter-select" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#2a4036;color:#fff;border:1px solid #4a6b5a;">
+        <option value="Alafasy_128kbps">Mishary Alafasy</option>
+        <option value="Abdurrahmaan_As-Sudais_192kbps">Sudais</option>
+        <option value="Abdul_Basit_Murattal_192kbps">Abdul Basit</option>
+        <option value="Maher_AlMuaiqly_64kbps">Maher Al-Muaiqly</option>
+        <option value="Hani_Rifai_192kbps">Hani Rifai</option>
+      </select>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label>Translation</label><br>
+      <select id="translation-select" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#2a4036;color:#fff;border:1px solid #4a6b5a;">
+        <option value="en.sahih">English (Sahih)</option>
+        <option value="dv.divehi">Dhivehi</option>
+        <option value="ar.jalalayn">Arabic Tafsir</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div style="margin-bottom:10px;"><label><input type="checkbox" id="repeat-toggle"> Repeat current ayah</label></div>
+    <div style="margin-bottom:10px;"><label><input type="checkbox" id="auto-next-toggle" checked> Auto next ayah</label></div>
+    <div style="margin-bottom:10px;"><label><input type="checkbox" id="auto-surah-toggle"> Auto continue to next surah</label></div>
+    <div style="margin-bottom:10px;"><label><input type="checkbox" id="highlight-toggle" checked> Auto highlight</label></div>
+    <button id="auto-read-btn" style="width:100%;padding:12px;margin:8px 0;background:#5a7a68;color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;">▶ Auto Read (Ayah → Surah)</button>
+    <button id="play-full-surah" style="width:100%;padding:12px;margin:8px 0;background:#4a6b5a;color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;">▶ Play Full Surah</button>
+    <hr style="border-color:#4a6b5a;margin:16px 0;">
+    <h3 style="margin:0 0 10px;font-size:16px;">Offline Downloads</h3>
+    <button id="download-text" style="width:100%;padding:10px;margin:4px 0;background:#3d5a4c;color:#fff;border:none;border-radius:8px;cursor:pointer;">⬇ All Text</button>
+    <button id="download-translation" style="width:100%;padding:10px;margin:4px 0;background:#3d5a4c;color:#fff;border:none;border-radius:8px;cursor:pointer;">⬇ Selected Translation</button>
+    <button id="download-audio-key" style="width:100%;padding:10px;margin:4px 0;background:#3d5a4c;color:#fff;border:none;border-radius:8px;cursor:pointer;">⬇ Key Surahs Audio</button>
+    <button id="download-all" style="width:100%;padding:10px;margin:4px 0;background:#2e463b;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">⬇ Download Everything</button>
+    <div id="settings-progress" style="font-size:13px;margin-top:12px;min-height:24px;"></div>
+    <button id="close-settings" style="width:100%;padding:10px;margin-top:16px;background:transparent;color:#aaa;border:1px solid #4a6b5a;border-radius:10px;cursor:pointer;">Close</button>
   `;
-  document.body.appendChild(btn);
+  document.body.appendChild(menu);
 
-  const progress = document.createElement('div');
-  progress.id = 'download-progress';
-  progress.style.cssText = `
-    position: fixed; bottom: 70px; right: 20px; z-index: 99999;
-    background: #fff; color: #1d3028; padding: 10px 16px; border-radius: 12px;
-    font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none;
-    font-family: system-ui, sans-serif; max-width: 220px;
-  `;
-  document.body.appendChild(progress);
+  gear.onclick = () => { menu.style.right = menu.style.right === '0px' ? '-340px' : '0px'; };
+  document.getElementById('close-settings').onclick = () => { menu.style.right = '-340px'; };
 
-  btn.onclick = async () => {
-    if (!navigator.serviceWorker) {
-      alert('Service Worker not supported');
-      return;
-    }
-    btn.disabled = true;
-    btn.innerHTML = 'Downloading...';
-    progress.style.display = 'block';
-    progress.textContent = 'Starting...';
+  const prog = document.getElementById('settings-progress');
+  function report(msg) { prog.textContent = msg; }
 
+  async function sendDownload(type) {
+    if (!navigator.serviceWorker) { report('Service Worker not ready'); return; }
     const reg = await navigator.serviceWorker.ready;
     const channel = new MessageChannel();
     channel.port1.onmessage = (e) => {
-      const data = e.data;
-      if (data.error) {
-        progress.textContent = 'Error: ' + data.error;
-        btn.innerHTML = 'Retry Download';
-        btn.disabled = false;
+      const d = e.data;
+      report(d.status + (d.progress ? ' (' + d.progress + '%)' : ''));
+      if (d.success) report('Done!');
+      if (d.error) report('Error: ' + d.error);
+    };
+    reg.active.postMessage({ type }, [channel.port2]);
+  }
+
+  document.getElementById('download-text').onclick = () => sendDownload('DOWNLOAD_TEXT');
+  document.getElementById('download-translation').onclick = () => {
+    const t = document.getElementById('translation-select').value;
+    if (t === 'none') { report('Select a translation first'); return; }
+    sendDownload('DOWNLOAD_TRANSLATION:' + t);
+  };
+  document.getElementById('download-audio-key').onclick = () => sendDownload('DOWNLOAD_AUDIO_KEY');
+  document.getElementById('download-all').onclick = () => sendDownload('DOWNLOAD_ALL');
+
+  // Auto-read continuous player
+  let currentAudio = null;
+  let autoSurah = 1, autoAyah = 1, autoRunning = false;
+
+  async function getVerseCount(surah) {
+    try {
+      const r = await fetch(`https://api.quran.com/api/v4/chapters/${surah}`);
+      const j = await r.json();
+      return j.chapter?.verses_count || 7;
+    } catch { return 7; }
+  }
+
+  async function playAuto() {
+    if (!autoRunning) return;
+    const reciter = document.getElementById('reciter-select').value;
+    const total = await getVerseCount(autoSurah);
+    if (autoAyah > total) {
+      if (document.getElementById('auto-surah-toggle').checked && autoSurah < 114) {
+        autoSurah++;
+        autoAyah = 1;
+      } else {
+        autoRunning = false;
+        report('Auto-read finished');
         return;
       }
-      progress.textContent = data.status + ' (' + data.progress + '%)';
-      if (data.success || data.progress >= 100) {
-        progress.textContent = 'Ready for offline!';
-        btn.innerHTML = '✓ Offline Ready';
-        setTimeout(() => { progress.style.display = 'none'; }, 3000);
+    }
+    const padded = String(autoSurah).padStart(3,'0') + String(autoAyah).padStart(3,'0');
+    const url = `https://everyayah.com/data/${reciter}/${padded}.mp3`;
+    if (currentAudio) currentAudio.pause();
+    currentAudio = new Audio(url);
+    currentAudio.play().catch(() => {});
+    report(`Reading ${autoSurah}:${autoAyah}`);
+    currentAudio.onended = () => {
+      if (document.getElementById('repeat-toggle').checked) {
+        playAuto();
+      } else {
+        autoAyah++;
+        playAuto();
       }
     };
-    reg.active.postMessage({ type: 'DOWNLOAD_ALL' }, [channel.port2]);
+  }
+
+  document.getElementById('auto-read-btn').onclick = () => {
+    autoRunning = !autoRunning;
+    if (autoRunning) {
+      autoSurah = parseInt(prompt('Start from surah:', '1') || '1', 10);
+      autoAyah = 1;
+      document.getElementById('auto-read-btn').textContent = '⏸ Stop Auto Read';
+      playAuto();
+    } else {
+      if (currentAudio) currentAudio.pause();
+      document.getElementById('auto-read-btn').textContent = '▶ Auto Read (Ayah → Surah)';
+      report('Stopped');
+    }
   };
+
+  document.getElementById('play-full-surah').onclick = async () => {
+    const surah = prompt('Enter surah number (1-114):', '1');
+    if (!surah) return;
+    autoSurah = parseInt(surah, 10);
+    autoAyah = 1;
+    autoRunning = true;
+    document.getElementById('auto-read-btn').textContent = '⏸ Stop Auto Read';
+    playAuto();
+  };
+
+  // Hide old button if present
+  const old = document.getElementById('offline-download-btn');
+  if (old) old.style.display = 'none';
 })();
 </script>
+
 </body>
 </html>
