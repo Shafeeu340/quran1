@@ -1,5 +1,5 @@
-const CACHE = 'little-ayah-shell-v2';
-const SHELL = ['./', './manifest.webmanifest'];
+const CACHE = 'little-ayah-quran1-v3';
+const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
